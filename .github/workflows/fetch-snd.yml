@@ -1,0 +1,33 @@
+# 음성 원본 받기: snd/raw/list.json 에 적힌 주소의 파일을 내려받아 저장소에 넣습니다.
+# (만든 음성 파일을 작업 환경에서 직접 받을 수 없어서, 여기서 받아 둔 뒤 낱자별로 잘라 snd/ 에 올립니다.)
+name: fetch-snd
+on:
+  push:
+    paths: ['snd/raw/list.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: download
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          for it in json.load(open('snd/raw/list.json', encoding='utf-8')):
+              out = 'snd/raw/' + it['k'] + '.mp3'
+              if os.path.exists(out):
+                  continue
+              req = urllib.request.Request(it['u'], headers={'User-Agent': 'Mozilla/5.0'})
+              data = urllib.request.urlopen(req, timeout=60).read()
+              open(out, 'wb').write(data)
+              print(out, len(data))
+          PY
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add snd/raw
+          git diff --cached --quiet || (git commit -m "음성 원본 받기" && git push)
