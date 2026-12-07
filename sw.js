@@ -1,6 +1,6 @@
 /* 네트워크 먼저 — 온라인이면 새 배포, 끊기면 저장본 */
-const V='hk-202610021200';
-const CORE=['/','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
+const V='hk-202612071200';
+const CORE=['/','/voice.js','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
 self.addEventListener('install', e=>{
   e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).catch(()=>{}));
   self.skipWaiting();
@@ -14,6 +14,7 @@ self.addEventListener('fetch', e=>{
   if(r.method!=='GET') return;
   const u=new URL(r.url);
   if(u.origin!==self.location.origin) return;      /* 파이어베이스·글꼴 등은 건드리지 않습니다 */
+  if(u.pathname.indexOf('/snd/')===0) return;       /* 음성 파일은 브라우저가 직접 받습니다(부분 요청) */
   e.respondWith(
     fetch(r).then(res=>{
       if(res && res.ok){ const cp=res.clone(); caches.open(V).then(c=>c.put(r, cp)); }
